@@ -1,0 +1,161 @@
+:root {
+  font-family: Inter, system-ui, Arial, sans-serif;
+}
+
+.page {
+  max-width: 1100px;
+  margin: 32px auto;
+  padding: 0 16px;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 28px;
+}
+
+.sub {
+  margin: 6px 0 0;
+  color: #666;
+  font-size: 14px;
+}
+
+.card {
+  background: #fff;
+  border: 1px solid #eee;
+  border-radius: 14px;
+  padding: 14px;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.04);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.table th,
+.table td {
+  padding: 12px 10px;
+  border-bottom: 1px solid #eee;
+  vertical-align: top;
+}
+
+.table th {
+  text-align: left;
+  font-weight: 600;
+}
+
+.summaryCell {
+  max-width: 320px;
+}
+
+.muted {
+  color: #999;
+}
+
+.btn {
+  border: none;
+  background: #111;
+  color: #fff;
+  padding: 10px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.btn:hover {
+  opacity: 0.92;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btn.secondary {
+  background: #2b6cb0;
+}
+
+.btn.ghost {
+  background: #f3f3f3;
+  color: #111;
+}
+
+.btn.small {
+  padding: 8px 10px;
+}
+
+/* Modal */
+.modalOverlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+
+.modal {
+  width: 720px;
+  max-width: 100%;
+  background: white;
+  border-radius: 16px;
+  padding: 16px;
+  border: 1px solid #eee;
+}
+
+.modalHeader {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.label {
+  display: block;
+  font-size: 13px;
+  margin: 10px 0 6px;
+  font-weight: 600;
+}
+
+.textarea {
+  width: 100%;
+  min-height: 140px;
+  border-radius: 12px;
+  border: 1px solid #ddd;
+  padding: 10px;
+  font-size: 14px;
+}
+
+.row {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+
+.status {
+  margin-top: 10px;
+  color: #444;
+  font-size: 13px;
+}
+
+.summaryBox {
+  margin-top: 12px;
+  border: 1px dashed #ddd;
+  border-radius: 12px;
+  padding: 10px;
+}
+
+.summaryText {
+  margin-top: 6px;
+  font-size: 14px;
+}

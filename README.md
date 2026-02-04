@@ -4,7 +4,7 @@ A small full-stack application that:
 
 - Fetches leads from a public fake API
 - Allows adding notes to each lead
-- Generates an AI summary (≤ 20 words) for the notes
+- Generates an AI summary (≤ 20 words)
 - Persists data using SQLite
 
 ---
@@ -31,18 +31,22 @@ lead-sync-notes/
 
 ## How to Run Locally
 
-# Open project folder
+```bash
+# Step 1 — Go to project folder
 cd lead-sync-notes
 
-# Terminal 1 — Backend
+# Step 2 — Start Backend (Terminal 1)
 cd server
+npm install
 node index.js
 # Runs at http://localhost:5000
 
-# Terminal 2 — Frontend
-cd client
+# Step 3 — Start Frontend (Terminal 2)
+cd ../client
+npm install
 npm run dev
 # Runs at http://localhost:5173
+```
 
 ---
 
@@ -59,15 +63,18 @@ npm run dev
 ---
 
 ## API Endpoints
+
 ```txt
 GET    /api/leads
 GET    /api/leads/:id/note
 POST   /api/leads/:id/note
 POST   /api/leads/:id/generate-summary
 ```
+
 ---
 
 ## Application Flow
+
 ```txt
 Fake API → Backend → SQLite DB
                      ↓
@@ -77,4 +84,3 @@ Fake API → Backend → SQLite DB
                      ↓
             Persist after refresh
 ```
----

@@ -4,9 +4,12 @@ import Database from "better-sqlite3";
 import fetch from "node-fetch";
 
 const app = express();
+
+// ================= MIDDLEWARE =================
 app.use(cors());
 app.use(express.json());
 
+// ================= DATABASE =================
 const db = new Database("data.db");
 
 // Create table if not exists
@@ -29,7 +32,12 @@ function fallbackSummary(text) {
   return words.slice(0, 20).join(" ");
 }
 
-// ===== API 1: Get Leads from Fake API =====
+// ================= HEALTH CHECK =================
+app.get("/healthz", (req, res) => {
+  res.status(200).send("OK");
+});
+
+// ================= API 1: GET LEADS =================
 app.get("/api/leads", async (req, res) => {
   try {
     const r = await fetch("https://jsonplaceholder.typicode.com/users");
@@ -56,9 +64,10 @@ app.get("/api/leads", async (req, res) => {
   }
 });
 
-// ===== API 2: Get note of one lead =====
+// ================= API 2: GET NOTE =================
 app.get("/api/leads/:id/note", (req, res) => {
   const leadId = Number(req.params.id);
+
   const row = db
     .prepare("SELECT * FROM notes WHERE leadId = ?")
     .get(leadId);
@@ -66,7 +75,7 @@ app.get("/api/leads/:id/note", (req, res) => {
   res.json(row || { noteText: "", summary: "" });
 });
 
-// ===== API 3: Save notes =====
+// ================= API 3: SAVE NOTE =================
 app.post("/api/leads/:id/note", (req, res) => {
   const leadId = Number(req.params.id);
   const { noteText } = req.body;
@@ -82,7 +91,7 @@ app.post("/api/leads/:id/note", (req, res) => {
   res.json({ success: true });
 });
 
-// ===== API 4: Generate summary (≤20 words) =====
+// ================= API 4: GENERATE SUMMARY =================
 app.post("/api/leads/:id/generate-summary", (req, res) => {
   const leadId = Number(req.params.id);
 
@@ -105,6 +114,9 @@ app.post("/api/leads/:id/generate-summary", (req, res) => {
   res.json({ summary });
 });
 
-app.listen(5000, () => {
-  console.log("Server running on http://localhost:5000");
+// ================= START SERVER =================
+const PORT = process.env.PORT || 5000;
+
+app.listen(PORT, () => {
+  console.log(`Server running on port ${PORT}`);
 });

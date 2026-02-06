@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import "./app.css";
+import "./App.css";
 
 const API = import.meta.env.VITE_API_BASE || "http://localhost:5000";
 

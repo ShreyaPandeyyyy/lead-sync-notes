@@ -1,11 +1,28 @@
 # Lead Sync + Notes System
 
-A small full-stack application that:
+A full-stack Lead Management app built with React and Node.js that lets you add notes to leads, generate AI summaries (≤ 20 words), and persist data using SQLite.
+
+🔗 **Live Demo:** https://lead-sync-notes.vercel.app
+
+---
+
+## Overview
 
 - Fetches leads from a public fake API
 - Allows adding notes to each lead
 - Generates an AI summary (≤ 20 words)
 - Persists data using SQLite
+
+---
+
+## Why this project?
+
+This project was built to demonstrate:
+- Full-stack development (React + Node.js)
+- REST API design and backend integration
+- Data persistence with SQLite
+- Practical AI usage for summarization
+- Clear, explainable architecture for interviews
 
 ---
 
@@ -73,6 +90,15 @@ POST   /api/leads/:id/generate-summary
 
 ---
 
+## High-Level Architecture
+
+Client (React)
+→ Backend API (Node.js + Express)
+→ SQLite Database
+→ AI Summary Service
+
+---
+
 ## Application Flow
 
 ```txt
@@ -84,3 +110,13 @@ Fake API → Backend → SQLite DB
                      ↓
             Persist after refresh
 ```
+---
+
+## Future Improvements
+
+- Authentication + user profiles (so notes are per user)
+- Search / filter / sort leads + pagination
+- Better validation + error handling + loading states
+- Rate limiting + basic security (CORS rules, input sanitization)
+- Replace SQLite with Postgres (production-ready)
+- Deploy backend separately + use environment-based config

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import "./App.css";
 
-const API = import.meta.env.VITE_API_BASE || "http://localhost:5000";
+const API = import.meta.env.VITE_API_BASE || "https://lead-sync-notes.onrender.com";
 
 function NotesModal({ open, lead, onClose, onSaved }) {
   const [noteText, setNoteText] = useState("");

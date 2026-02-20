@@ -3,7 +3,6 @@
   "version": "1.0.0",
   "description": "Lead Sync + Notes backend",
   "main": "index.js",
-  "type": "module",
   "scripts": {
     "dev": "node index.js"
   },
@@ -13,6 +12,7 @@
     "better-sqlite3": "^12.6.2",
     "cors": "^2.8.6",
     "express": "^5.2.1",
-    "node-fetch": "^3.3.2"
+    "node-fetch": "^3.3.2",
+    "sqlite3": "^5.1.7"
   }
 }

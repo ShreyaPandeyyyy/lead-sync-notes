@@ -1,9 +1,32 @@
+<<<<<<< HEAD
 import { useEffect, useState } from "react";
 import "./App.css";
+=======
+import { useEffect, useMemo, useState } from "react";
+import "./app.css";
+>>>>>>> 94263c2 (fix: proper gitignore + remove node_modules)
 
 const API = import.meta.env.VITE_API_BASE || "https://lead-sync-notes.onrender.com";
 
-function NotesModal({ open, lead, onClose, onSaved }) {
+/* ✅ Toast component (top-right popup) */
+function Toast({ toast, onClose }) {
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(onClose, 2500);
+    return () => clearTimeout(t);
+  }, [toast, onClose]);
+
+  if (!toast) return null;
+
+  return (
+    <div className={`toast ${toast.type || "info"}`}>
+      <div className="toastTitle">{toast.title}</div>
+      {toast.message && <div className="toastMsg">{toast.message}</div>}
+    </div>
+  );
+}
+
+function NotesModal({ open, lead, onClose, onSaved, notify }) {
   const [noteText, setNoteText] = useState("");
   const [summary, setSummary] = useState("");
   const [status, setStatus] = useState("");
@@ -13,14 +36,30 @@ function NotesModal({ open, lead, onClose, onSaved }) {
     if (!open || !lead) return;
 
     setStatus("Loading...");
+    setBusy(true);
+
     fetch(`${API}/api/leads/${lead.id}/note`)
       .then((r) => r.json())
       .then((data) => {
-        setNoteText(data.noteText || "");
-        setSummary(data.summary || "");
+        // Backend returns: { id, note }
+        setNoteText(data.note ?? "");
         setStatus("");
       })
-      .catch(() => setStatus("Failed to load notes"));
+      .catch(() => {
+        setStatus("Failed to load notes");
+        notify?.({
+          type: "error",
+          title: "Load failed",
+          message: "Could not fetch notes for this lead.",
+        });
+      })
+      .finally(() => setBusy(false));
+  }, [open, lead, notify]);
+
+  // also load summary from the selected lead (already fetched in table)
+  useEffect(() => {
+    if (!open || !lead) return;
+    setSummary(lead.summary ?? "");
   }, [open, lead]);
 
   if (!open) return null;
@@ -28,25 +67,47 @@ function NotesModal({ open, lead, onClose, onSaved }) {
   async function saveNotes() {
     if (!noteText.trim()) {
       setStatus("Please write some notes first.");
+      notify?.({
+        type: "info",
+        title: "Write a note first",
+        message: "Notes cannot be empty.",
+      });
       return;
     }
+
     setBusy(true);
     setStatus("Saving...");
+
     try {
       const r = await fetch(`${API}/api/leads/${lead.id}/note`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ noteText }),
+        // Backend expects: { note }
+        body: JSON.stringify({ note: noteText }),
       });
-      const data = await r.json();
+
+      const data = await r.json().catch(() => ({}));
+
       if (!r.ok) {
-        setStatus(data?.error || "Save failed");
+        const msg = data?.error || "Save failed";
+        setStatus(msg);
+        notify?.({ type: "error", title: "Save failed", message: msg });
       } else {
         setStatus("Saved ✅");
-        onSaved();
+        notify?.({
+          type: "success",
+          title: "Notes saved",
+          message: "Your notes were stored successfully.",
+        });
+        onSaved?.();
       }
     } catch {
       setStatus("Save failed");
+      notify?.({
+        type: "error",
+        title: "Save failed",
+        message: "Please try again.",
+      });
     } finally {
       setBusy(false);
     }
@@ -55,20 +116,35 @@ function NotesModal({ open, lead, onClose, onSaved }) {
   async function generateSummary() {
     setBusy(true);
     setStatus("Generating summary...");
+
     try {
       const r = await fetch(`${API}/api/leads/${lead.id}/generate-summary`, {
         method: "POST",
       });
-      const data = await r.json();
+
+      const data = await r.json().catch(() => ({}));
+
       if (!r.ok) {
-        setStatus(data?.error || "Summary failed");
+        const msg = data?.error || "Summary failed";
+        setStatus(msg);
+        notify?.({ type: "error", title: "Summary failed", message: msg });
       } else {
         setSummary(data.summary || "");
         setStatus("Summary saved ✅");
-        onSaved();
+        notify?.({
+          type: "success",
+          title: "Summary generated",
+          message: "AI summary saved to this lead.",
+        });
+        onSaved?.();
       }
     } catch {
       setStatus("Summary failed");
+      notify?.({
+        type: "error",
+        title: "Summary failed",
+        message: "Please try again.",
+      });
     } finally {
       setBusy(false);
     }
@@ -80,16 +156,14 @@ function NotesModal({ open, lead, onClose, onSaved }) {
         <div className="modalHeader">
           <div>
             <h2>Add Notes</h2>
-            <p className="sub">
-              {lead.name} • {lead.email}
-            </p>
+            <p className="sub">{lead.name}</p>
           </div>
           <button className="btn ghost" onClick={onClose}>
             ✕
           </button>
         </div>
 
-        <label className="label">Notes</label>
+        <label className="label">📝 Notes</label>
         <textarea
           className="textarea"
           value={noteText}
@@ -99,17 +173,17 @@ function NotesModal({ open, lead, onClose, onSaved }) {
 
         <div className="row">
           <button className="btn" onClick={saveNotes} disabled={busy}>
-            Save Notes
+            💾 Save Notes
           </button>
           <button className="btn secondary" onClick={generateSummary} disabled={busy}>
-            Generate Summary using AI
+            ✨ Generate Summary with AI
           </button>
         </div>
 
-        <div className="status">{status}</div>
+        {status && <div className="status">{status}</div>}
 
         <div className="summaryBox">
-          <div className="label">Saved Summary (max 20 words)</div>
+          <div className="label">📋 Saved Summary (max 20 words)</div>
           <div className="summaryText">{summary || "No summary yet."}</div>
         </div>
       </div>
@@ -124,50 +198,106 @@ export default function App() {
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedLead, setSelectedLead] = useState(null);
 
+  // ✅ Search state
+  const [search, setSearch] = useState("");
+
+  // ✅ Toast state
+  const [toast, setToast] = useState(null);
+  function notify(t) {
+    setToast(t);
+  }
+
   async function loadLeads() {
     setLoading(true);
-    const r = await fetch(`${API}/api/leads`);
-    const data = await r.json();
-    setLeads(Array.isArray(data) ? data : []);
-    setLoading(false);
+    try {
+      const r = await fetch(`${API}/api/leads`);
+      const data = await r.json();
+      setLeads(Array.isArray(data) ? data : []);
+    } catch {
+      setLeads([]);
+      notify({
+        type: "error",
+        title: "Load failed",
+        message: "Could not fetch leads.",
+      });
+    } finally {
+      setLoading(false);
+    }
   }
 
   useEffect(() => {
     loadLeads();
   }, []);
 
+  // ✅ Filtered leads
+  const filteredLeads = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return leads;
+
+    return leads.filter((l) => {
+      const name = (l.name ?? "").toLowerCase();
+      const note = (l.note ?? "").toLowerCase();
+      const summary = (l.summary ?? "").toLowerCase();
+      return name.includes(q) || note.includes(q) || summary.includes(q);
+    });
+  }, [leads, search]);
+
+  const showEmpty = !loading && filteredLeads.length === 0;
+
   return (
     <div className="page">
+      <Toast toast={toast} onClose={() => setToast(null)} />
+
       <header className="header">
         <div>
-          <h1>Lead Sync + Notes</h1>
+          <h1>🚀 Lead Sync + Notes</h1>
           <p className="sub">Fetch leads • Add notes • Generate AI summary (≤ 20 words)</p>
+
+          {/* ✅ Search bar */}
+          <input
+            className="searchInput"
+            placeholder="Search by name / note / summary..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
         </div>
+
         <button className="btn ghost" onClick={loadLeads}>
-          Refresh
+          🔄 Refresh
         </button>
       </header>
 
       <div className="card">
         {loading ? (
-          <div>Loading leads...</div>
+          <div className="skeletonTable">
+            <div className="skeletonRow" />
+            <div className="skeletonRow" />
+            <div className="skeletonRow" />
+          </div>
+        ) : showEmpty ? (
+          <div className="emptyState">
+            <div className="emptyIcon">📭</div>
+            <div>{search ? "No leads found" : "No leads yet"}</div>
+            <span className="muted">
+              {search ? "Try a different keyword." : "Try refreshing or add new leads."}
+            </span>
+          </div>
         ) : (
           <table className="table">
             <thead>
               <tr>
                 <th>Name</th>
-                <th>Email</th>
-                <th>Phone</th>
+                <th>Note</th>
                 <th>Summary</th>
                 <th>Action</th>
               </tr>
             </thead>
+
             <tbody>
-              {leads.map((l) => (
+              {filteredLeads.map((l) => (
                 <tr key={l.id}>
                   <td>{l.name}</td>
-                  <td>{l.email}</td>
-                  <td>{l.phone}</td>
+                  <td className="summaryCell">{l.note || <span className="muted">—</span>}</td>
                   <td className="summaryCell">{l.summary || <span className="muted">—</span>}</td>
                   <td>
                     <button
@@ -177,7 +307,7 @@ export default function App() {
                         setModalOpen(true);
                       }}
                     >
-                      Add Notes
+                      📝 Add Notes
                     </button>
                   </td>
                 </tr>
@@ -187,12 +317,13 @@ export default function App() {
         )}
       </div>
 
-      <NotesModal
+           <NotesModal
         open={modalOpen}
         lead={selectedLead}
         onClose={() => setModalOpen(false)}
         onSaved={loadLeads}
-      />
-    </div>
-  );
-}
+        notify={notify}
+           />
+         </div>
+       );
+    }

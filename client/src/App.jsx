@@ -1,10 +1,5 @@
-<<<<<<< HEAD
-import { useEffect, useState } from "react";
-import "./App.css";
-=======
 import { useEffect, useMemo, useState } from "react";
-import "./app.css";
->>>>>>> 94263c2 (fix: proper gitignore + remove node_modules)
+import "./App.css";
 
 const API = import.meta.env.VITE_API_BASE || "https://lead-sync-notes.onrender.com";
 
@@ -42,7 +37,7 @@ function NotesModal({ open, lead, onClose, onSaved, notify }) {
       .then((r) => r.json())
       .then((data) => {
         // Backend returns: { id, note }
-        setNoteText(data.note ?? "");
+        setNoteText(data?.note ?? "");
         setStatus("");
       })
       .catch(() => {
@@ -56,10 +51,9 @@ function NotesModal({ open, lead, onClose, onSaved, notify }) {
       .finally(() => setBusy(false));
   }, [open, lead, notify]);
 
-  // also load summary from the selected lead (already fetched in table)
   useEffect(() => {
     if (!open || !lead) return;
-    setSummary(lead.summary ?? "");
+    setSummary(lead?.summary ?? "");
   }, [open, lead]);
 
   if (!open) return null;
@@ -82,7 +76,6 @@ function NotesModal({ open, lead, onClose, onSaved, notify }) {
       const r = await fetch(`${API}/api/leads/${lead.id}/note`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        // Backend expects: { note }
         body: JSON.stringify({ note: noteText }),
       });
 
@@ -129,7 +122,7 @@ function NotesModal({ open, lead, onClose, onSaved, notify }) {
         setStatus(msg);
         notify?.({ type: "error", title: "Summary failed", message: msg });
       } else {
-        setSummary(data.summary || "");
+        setSummary(data?.summary || "");
         setStatus("Summary saved ✅");
         notify?.({
           type: "success",
@@ -156,7 +149,7 @@ function NotesModal({ open, lead, onClose, onSaved, notify }) {
         <div className="modalHeader">
           <div>
             <h2>Add Notes</h2>
-            <p className="sub">{lead.name}</p>
+            <p className="sub">{lead?.name}</p>
           </div>
           <button className="btn ghost" onClick={onClose}>
             ✕
@@ -198,10 +191,8 @@ export default function App() {
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedLead, setSelectedLead] = useState(null);
 
-  // ✅ Search state
   const [search, setSearch] = useState("");
 
-  // ✅ Toast state
   const [toast, setToast] = useState(null);
   function notify(t) {
     setToast(t);
@@ -229,16 +220,24 @@ export default function App() {
     loadLeads();
   }, []);
 
-  // ✅ Filtered leads
   const filteredLeads = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return leads;
 
     return leads.filter((l) => {
       const name = (l.name ?? "").toLowerCase();
+      const email = (l.email ?? "").toLowerCase();
+      const phone = (l.phone ?? "").toLowerCase();
       const note = (l.note ?? "").toLowerCase();
       const summary = (l.summary ?? "").toLowerCase();
-      return name.includes(q) || note.includes(q) || summary.includes(q);
+
+      return (
+        name.includes(q) ||
+        email.includes(q) ||
+        phone.includes(q) ||
+        note.includes(q) ||
+        summary.includes(q)
+      );
     });
   }, [leads, search]);
 
@@ -253,10 +252,9 @@ export default function App() {
           <h1>🚀 Lead Sync + Notes</h1>
           <p className="sub">Fetch leads • Add notes • Generate AI summary (≤ 20 words)</p>
 
-          {/* ✅ Search bar */}
           <input
             className="searchInput"
-            placeholder="Search by name / note / summary..."
+            placeholder="Search by name / email / phone / note / summary..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -279,7 +277,7 @@ export default function App() {
             <div className="emptyIcon">📭</div>
             <div>{search ? "No leads found" : "No leads yet"}</div>
             <span className="muted">
-              {search ? "Try a different keyword." : "Try refreshing or add new leads."}
+              {search ? "Try a different keyword." : "Try refreshing."}
             </span>
           </div>
         ) : (
@@ -287,6 +285,8 @@ export default function App() {
             <thead>
               <tr>
                 <th>Name</th>
+                <th>Email</th>
+                <th>Phone</th>
                 <th>Note</th>
                 <th>Summary</th>
                 <th>Action</th>
@@ -297,6 +297,8 @@ export default function App() {
               {filteredLeads.map((l) => (
                 <tr key={l.id}>
                   <td>{l.name}</td>
+                  <td>{l.email || <span className="muted">—</span>}</td>
+                  <td>{l.phone || <span className="muted">—</span>}</td>
                   <td className="summaryCell">{l.note || <span className="muted">—</span>}</td>
                   <td className="summaryCell">{l.summary || <span className="muted">—</span>}</td>
                   <td>
@@ -317,13 +319,13 @@ export default function App() {
         )}
       </div>
 
-           <NotesModal
+      <NotesModal
         open={modalOpen}
         lead={selectedLead}
         onClose={() => setModalOpen(false)}
         onSaved={loadLeads}
         notify={notify}
-           />
-         </div>
-       );
-    }
+      />
+    </div>
+  );
+}

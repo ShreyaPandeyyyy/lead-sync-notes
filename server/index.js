@@ -1,8 +1,7 @@
+// server/index.js
 const Database = require("better-sqlite3");
 const express = require("express");
 const cors = require("cors");
-
-const leadsRoutes = require("./routes/leads.routes");
 
 const app = express();
 
@@ -29,7 +28,7 @@ function nowISO() {
 
 // Fallback summary (max 20 words)
 function fallbackSummary(text) {
-  const words = text.trim().split(/\s+/);
+  const words = String(text || "").trim().split(/\s+/).filter(Boolean);
   return words.slice(0, 20).join(" ");
 }
 
@@ -54,8 +53,10 @@ app.get("/api/leads", async (req, res) => {
     const saved = db.prepare("SELECT * FROM notes").all();
     const map = new Map(saved.map((x) => [x.leadId, x]));
 
+    // include noteText + summary so UI search/table works
     const finalLeads = leads.map((l) => ({
       ...l,
+      note: map.get(l.id)?.noteText || "",
       summary: map.get(l.id)?.summary || "",
     }));
 
@@ -69,50 +70,62 @@ app.get("/api/leads", async (req, res) => {
 app.get("/api/leads/:id/note", (req, res) => {
   const leadId = Number(req.params.id);
 
-  const row = db
-    .prepare("SELECT * FROM notes WHERE leadId = ?")
-    .get(leadId);
+  const row = db.prepare("SELECT * FROM notes WHERE leadId = ?").get(leadId);
 
-  res.json(row || { noteText: "", summary: "" });
+  // UI expects: { note: "..." } (and optionally summary)
+  res.json({ note: row?.noteText || "", summary: row?.summary || "" });
 });
 
 // ================= API 3: SAVE NOTE =================
 app.post("/api/leads/:id/note", (req, res) => {
-  const leadId = Number(req.params.id);
-  const { noteText } = req.body;
+  try {
+    const leadId = Number(req.params.id);
 
-  db.prepare(`
-    INSERT INTO notes (leadId, noteText, summary, updatedAt)
-    VALUES (?, ?, '', ?)
-    ON CONFLICT(leadId) DO UPDATE SET
-      noteText = excluded.noteText,
-      updatedAt = excluded.updatedAt
-  `).run(leadId, noteText, nowISO());
+    // ✅ Frontend sends { note: noteText }
+    const note = String(req.body?.note ?? "").trim();
 
-  res.json({ success: true });
+    if (!note) {
+      return res.status(400).json({ error: "Note cannot be empty" });
+    }
+
+    db.prepare(`
+      INSERT INTO notes (leadId, noteText, summary, updatedAt)
+      VALUES (?, ?, '', ?)
+      ON CONFLICT(leadId) DO UPDATE SET
+        noteText = excluded.noteText,
+        updatedAt = excluded.updatedAt
+    `).run(leadId, note, nowISO());
+
+    // UI comment said: Backend returns { id, note }
+    res.json({ id: leadId, note });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to save note" });
+  }
 });
 
 // ================= API 4: GENERATE SUMMARY =================
 app.post("/api/leads/:id/generate-summary", (req, res) => {
-  const leadId = Number(req.params.id);
+  try {
+    const leadId = Number(req.params.id);
 
-  const row = db
-    .prepare("SELECT noteText FROM notes WHERE leadId = ?")
-    .get(leadId);
+    const row = db.prepare("SELECT noteText FROM notes WHERE leadId = ?").get(leadId);
 
-  if (!row) {
-    return res.status(400).json({ error: "No notes found" });
+    if (!row || !row.noteText) {
+      return res.status(400).json({ error: "No notes found" });
+    }
+
+    const summary = fallbackSummary(row.noteText);
+
+    db.prepare(`
+      UPDATE notes
+      SET summary = ?, updatedAt = ?
+      WHERE leadId = ?
+    `).run(summary, nowISO(), leadId);
+
+    res.json({ summary });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to generate summary" });
   }
-
-  const summary = fallbackSummary(row.noteText);
-
-  db.prepare(`
-    UPDATE notes
-    SET summary = ?, updatedAt = ?
-    WHERE leadId = ?
-  `).run(summary, nowISO(), leadId);
-
-  res.json({ summary });
 });
 
 // ================= START SERVER =================
